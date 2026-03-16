@@ -45,11 +45,17 @@ export function MenuTable({ items, onEdit, onDelete }: MenuTableProps) {
                 <TableCell>
                   <div className="bg-muted/40 border-border/60 relative size-12 overflow-hidden rounded-xl border">
                     <Image
-                      src={item.image}
+                      src={item.image || "/placeholder.png"}
                       alt={item.name.en}
                       fill
                       sizes="48px"
                       className="object-cover"
+                      onError={(e) => {
+                        // #region agent log
+                        const t = e.currentTarget as HTMLImageElement
+                        fetch('http://127.0.0.1:7368/ingest/d34194fc-da68-4fcf-9cfa-cb082c8782b2',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'711132'},body:JSON.stringify({sessionId:'711132',runId:'run1',hypothesisId:'G',location:'components/admin/MenuTable.tsx:Image:onError',message:'Admin MenuTable image onError',data:{id:(item as any)?.id??null,srcProp:typeof (item as any)?.image==='string'?(item as any).image.slice(0,200):null,currentSrc:t?.currentSrc?.slice(0,200)||null,naturalWidth:t?.naturalWidth??null,naturalHeight:t?.naturalHeight??null},timestamp:Date.now()})}).catch(()=>{});
+                        // #endregion
+                      }}
                     />
                   </div>
                 </TableCell>

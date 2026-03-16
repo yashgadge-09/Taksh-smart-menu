@@ -11,12 +11,15 @@ interface MenuCardProps {
   onSelect: (item: MenuItem) => void
 }
 
-function SpiceIndicator({ level }: { level: SpiceLevel }) {
+function SpiceIndicator({ level }: { level?: SpiceLevel }) {
+
   const config = {
-    mild: { count: 1, label: "Mild", color: "text-spice-orange" },
-    medium: { count: 2, label: "Medium", color: "text-spice-orange" },
-    spicy: { count: 3, label: "Spicy", color: "text-spice-red" },
+    mild: { count: 1, label: "Mild", color: "text-orange-400" },
+    medium: { count: 2, label: "Medium", color: "text-orange-500" },
+    spicy: { count: 3, label: "Spicy", color: "text-red-500" },
   }
+
+  if (!level || !config[level]) return null
 
   const { count, label, color } = config[level]
 
@@ -31,45 +34,73 @@ function SpiceIndicator({ level }: { level: SpiceLevel }) {
 }
 
 export function MenuCard({ item, language, onSelect }: MenuCardProps) {
+
+  const imageSrc = item.image || "/placeholder.png"
+  const isRemote = typeof imageSrc === "string" && /^https?:\/\//i.test(imageSrc)
+  const startsWithSlash = typeof imageSrc === "string" && imageSrc.startsWith("/")
+
+  // #region agent log
+  fetch('http://127.0.0.1:7368/ingest/d34194fc-da68-4fcf-9cfa-cb082c8782b2',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'711132'},body:JSON.stringify({sessionId:'711132',runId:'run1',hypothesisId:'E',location:'components/menu-card.tsx:render',message:'MenuCard image src',data:{id:(item as any)?.id??null,srcType:typeof imageSrc,srcPreview:typeof imageSrc==='string'?imageSrc.slice(0,160):null,isRemote,startsWithSlash,isPlaceholder:imageSrc==='/placeholder.png'},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
+
   return (
     <article
-      className="flex gap-3 rounded-2xl bg-card p-3 shadow-md shadow-black/20 border border-border/50 transition-all duration-200 hover:shadow-lg hover:shadow-black/30 cursor-pointer active:scale-[0.98]"
+      className="flex gap-3 rounded-2xl bg-card p-3 shadow-md shadow-black/20 border border-border/50 transition cursor-pointer"
       onClick={() => onSelect(item)}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(item) } }}
-      aria-label={`View details for ${item.name.en}`}
+      aria-label={`View details for ${item.name?.en}`}
     >
+
       <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl">
         <Image
-          src={item.image}
-          alt={item.name[language]}
+          src={imageSrc}
+          alt={item.name?.[language] || "Dish"}
           fill
           className="object-cover"
           sizes="96px"
+          onError={(e) => {
+            // #region agent log
+            const t = e.currentTarget as HTMLImageElement
+            fetch('http://127.0.0.1:7368/ingest/d34194fc-da68-4fcf-9cfa-cb082c8782b2',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'711132'},body:JSON.stringify({sessionId:'711132',runId:'run1',hypothesisId:'F',location:'components/menu-card.tsx:Image:onError',message:'MenuCard image onError',data:{id:(item as any)?.id??null,srcProp:typeof imageSrc==='string'?imageSrc.slice(0,200):null,currentSrc:t?.currentSrc?.slice(0,200)||null,naturalWidth:t?.naturalWidth??null,naturalHeight:t?.naturalHeight??null},timestamp:Date.now()})}).catch(()=>{});
+            // #endregion
+          }}
         />
       </div>
-      <div className="flex flex-1 flex-col min-w-0 py-0.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-serif font-semibold text-sm text-foreground leading-tight line-clamp-1">
-            {item.name[language]}
+
+      <div className="flex flex-1 flex-col justify-between">
+
+        <div>
+          <h3 className="font-semibold text-sm">
+            {item.name?.[language]}
           </h3>
-          <span className="text-sm font-bold text-primary font-sans flex-shrink-0">
-            {"₹"}{item.price}
+
+          {item.ingredients?.[language] && (
+            <p className="text-xs text-muted-foreground mt-1">
+              <span className="font-medium">
+                {uiStrings.ingredients[language]}:
+              </span>{" "}
+              {item.ingredients?.[language]}
+            </p>
+          )}
+
+          {item.taste?.[language] && (
+            <p className="text-xs text-muted-foreground">
+              {item.taste?.[language]}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between mt-2">
+
+          <span className="font-semibold text-sm">
+            ₹{item.price}
           </span>
-        </div>
-        <div className="mt-1.5">
+
           <SpiceIndicator level={item.spiceLevel} />
+
         </div>
-        <p className="mt-1 text-[11px] text-warm-gold-muted italic leading-tight">
-          {item.taste[language]}
-        </p>
-        <p className="mt-1 text-[10px] text-muted-foreground leading-tight line-clamp-1">
-          <span className="font-medium text-muted-foreground/80">
-            {uiStrings.ingredients[language]}:
-          </span>{" "}
-          {item.ingredients[language]}
-        </p>
+
       </div>
     </article>
   )

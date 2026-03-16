@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { addDish } from "@/lib/database"
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -23,11 +24,25 @@ type DishFormProps = {
 
 export function DishForm({ categories }: DishFormProps) {
   const router = useRouter()
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    // Wire to backend later; for now just stay on page.
+  
+    const formData = new FormData(event.currentTarget)
+  
+    const dish = {
+      name_en: formData.get("nameEn"),
+      name_hi: formData.get("nameHi"),
+      name_mr: formData.get("nameMr"),
+    }
+  
+    await addDish(dish)
+  
+    alert("Dish added successfully!")
+  
+    router.push("/admin/menu")
   }
+
+  
 
   return (
     <Card className="border-border/70">
