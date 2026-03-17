@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { addDish } from "@/lib/database"
+import { addDish, updateDish } from "@/lib/database"
 import { useState } from "react"
 
 import { Button } from '@/components/ui/button'
@@ -19,12 +19,15 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 type DishFormProps = {
   categories: Array<{ id: string; name: string }>
+  mode?: "add" | "edit"
+  dishId?: string
+  initialDish?: any
 }
 
-export function DishForm({ categories }: DishFormProps) {
+export function DishForm({ categories, mode = "add", dishId, initialDish }: DishFormProps) {
   const router = useRouter()
-  const [categoryValue, setCategoryValue] = useState<string>("")
-  const [spiceValue, setSpiceValue] = useState<string>("")
+  const [categoryValue, setCategoryValue] = useState<string>(() => String(initialDish?.category_id ?? ""))
+  const [spiceValue, setSpiceValue] = useState<string>(() => String(initialDish?.spice_level ?? ""))
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
   
@@ -61,13 +64,20 @@ export function DishForm({ categories }: DishFormProps) {
     fetch('/api/agent-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'711132',runId:'run2',hypothesisId:'IMG3',location:'components/admin/DishForm.tsx:handleSubmit',message:'DishForm submit snapshot',data:{categoryIdFromForm:String(formData.get('categoryId')??''),spiceFromForm:String(formData.get('spiceLevel')??''),imageUrlPreview:String(formData.get('imageUrl')??'').slice(0,160),categoryState:categoryValue,spiceState:spiceValue,price:num('price'),serves:num('serves'),hasNameEn:!!formData.get('nameEn')},timestamp:Date.now()})}).catch(()=>{});
     // #endregion
 
-    const result = await addDish(dish)
+    const result =
+      mode === "edit" && dishId
+        ? await updateDish(dishId, dish)
+        : await addDish(dish)
     if (!result) {
-      alert("Failed to add dish. Please check your Supabase table columns / RLS.")
+      alert(
+        mode === "edit"
+          ? "Failed to update dish. Please check your Supabase table columns / RLS."
+          : "Failed to add dish. Please check your Supabase table columns / RLS.",
+      )
       return
     }
 
-    alert("Dish added successfully!")
+    alert(mode === "edit" ? "Dish updated successfully!" : "Dish added successfully!")
     router.push("/admin/menu")
   }
 
@@ -83,22 +93,45 @@ export function DishForm({ categories }: DishFormProps) {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="name-en">Dish Name (English)</Label>
-              <Input id="name-en" name="nameEn" placeholder="Paneer Tikka" />
+              <Input
+                id="name-en"
+                name="nameEn"
+                placeholder="Paneer Tikka"
+                defaultValue={initialDish?.name_en ?? ""}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="name-hi">Dish Name (Hindi)</Label>
-              <Input id="name-hi" name="nameHi" placeholder="पनीर टिक्का" />
+              <Input
+                id="name-hi"
+                name="nameHi"
+                placeholder="पनीर टिक्का"
+                defaultValue={initialDish?.name_hi ?? ""}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="name-mr">Dish Name (Marathi)</Label>
-              <Input id="name-mr" name="nameMr" placeholder="पनीर टिक्का" />
+              <Input
+                id="name-mr"
+                name="nameMr"
+                placeholder="पनीर टिक्का"
+                defaultValue={initialDish?.name_mr ?? ""}
+              />
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="price">Price</Label>
-              <Input id="price" name="price" type="number" min={0} step="1" placeholder="280" />
+              <Input
+                id="price"
+                name="price"
+                type="number"
+                min={0}
+                step="1"
+                placeholder="280"
+                defaultValue={initialDish?.price ?? ""}
+              />
             </div>
             <div className="space-y-2">
               <Label>Category</Label>
@@ -142,6 +175,7 @@ export function DishForm({ categories }: DishFormProps) {
                 min={1}
                 step="1"
                 placeholder="2"
+                defaultValue={initialDish?.serves ?? ""}
               />
             </div>
             <div className="space-y-2 md:col-span-2">
@@ -150,6 +184,7 @@ export function DishForm({ categories }: DishFormProps) {
                 id="image-url"
                 name="imageUrl"
                 placeholder="https://... or /images/..."
+                defaultValue={initialDish?.image_url ?? initialDish?.image ?? ""}
               />
               <p className="text-muted-foreground text-xs">
                 Paste a public image URL (Supabase Storage public URL also works).
@@ -164,6 +199,7 @@ export function DishForm({ categories }: DishFormProps) {
               name="chefsNote"
               rows={3}
               placeholder="Soft paneer cubes marinated in yogurt and traditional spices..."
+              defaultValue={initialDish?.chef_note ?? ""}
             />
           </div>
 
@@ -174,6 +210,7 @@ export function DishForm({ categories }: DishFormProps) {
               name="ingredients"
               rows={3}
               placeholder="Paneer, bell peppers, yogurt, spices..."
+              defaultValue={initialDish?.ingredients ?? ""}
             />
           </div>
 
@@ -189,6 +226,7 @@ export function DishForm({ categories }: DishFormProps) {
                   min={0}
                   step="1"
                   placeholder="320"
+                  defaultValue={initialDish?.calories ?? ""}
                 />
               </div>
               <div className="space-y-2">
@@ -200,6 +238,7 @@ export function DishForm({ categories }: DishFormProps) {
                   min={0}
                   step="0.1"
                   placeholder="22"
+                  defaultValue={initialDish?.protein ?? ""}
                 />
               </div>
               <div className="space-y-2">
@@ -211,6 +250,7 @@ export function DishForm({ categories }: DishFormProps) {
                   min={0}
                   step="0.1"
                   placeholder="18"
+                  defaultValue={initialDish?.fat ?? ""}
                 />
               </div>
               <div className="space-y-2">
@@ -222,6 +262,7 @@ export function DishForm({ categories }: DishFormProps) {
                   min={0}
                   step="0.1"
                   placeholder="14"
+                  defaultValue={initialDish?.carbs ?? ""}
                 />
               </div>
               <div className="space-y-2">
@@ -233,6 +274,7 @@ export function DishForm({ categories }: DishFormProps) {
                   min={0}
                   step="0.1"
                   placeholder="3"
+                  defaultValue={initialDish?.fibre ?? ""}
                 />
               </div>
             </div>

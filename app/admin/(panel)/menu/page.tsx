@@ -2,13 +2,15 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 
 import { MenuTable } from '@/components/admin/MenuTable'
 import { Button } from '@/components/ui/button'
-import { getDishes } from "@/lib/database"
+import { deleteDish, getDishes } from "@/lib/database"
 
 export default function AdminMenuPage() {
   const [items, setItems] = useState<any[]>([])
+  const router = useRouter()
 
   useEffect(() => {
     let mounted = true
@@ -37,7 +39,20 @@ export default function AdminMenuPage() {
         </Button>
       </div>
 
-      <MenuTable items={items as any} />
+      <MenuTable
+        items={items as any}
+        onEdit={(item: any) => router.push(`/admin/edit-dish/${item.id}`)}
+        onDelete={async (item: any) => {
+          const ok = confirm(`Delete "${item?.name?.en ?? "this dish"}"?`)
+          if (!ok) return
+          const deleted = await deleteDish(item.id)
+          if (!deleted) {
+            alert("Failed to delete dish. Please check RLS / permissions.")
+            return
+          }
+          setItems((prev) => prev.filter((d: any) => d.id !== item.id))
+        }}
+      />
     </div>
   )
 }
