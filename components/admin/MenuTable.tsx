@@ -53,7 +53,7 @@ export function MenuTable({ items, onEdit, onDelete }: MenuTableProps) {
                       onError={(e) => {
                         // #region agent log
                         const t = e.currentTarget as HTMLImageElement
-                        fetch('http://127.0.0.1:7368/ingest/d34194fc-da68-4fcf-9cfa-cb082c8782b2',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'711132'},body:JSON.stringify({sessionId:'711132',runId:'run1',hypothesisId:'G',location:'components/admin/MenuTable.tsx:Image:onError',message:'Admin MenuTable image onError',data:{id:(item as any)?.id??null,srcProp:typeof (item as any)?.image==='string'?(item as any).image.slice(0,200):null,currentSrc:t?.currentSrc?.slice(0,200)||null,naturalWidth:t?.naturalWidth??null,naturalHeight:t?.naturalHeight??null},timestamp:Date.now()})}).catch(()=>{});
+                        fetch('/api/agent-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'711132',runId:'run2',hypothesisId:'IMG1',location:'components/admin/MenuTable.tsx:Image:onError',message:'Admin image onError',data:{id:(item as any)?.id??null,srcProp:String((item as any)?.image??''),currentSrc:t?.currentSrc?.slice(0,200)||null,naturalWidth:t?.naturalWidth??null,naturalHeight:t?.naturalHeight??null},timestamp:Date.now()})}).catch(()=>{});
                         // #endregion
                       }}
                     />
@@ -63,15 +63,20 @@ export function MenuTable({ items, onEdit, onDelete }: MenuTableProps) {
                   <div className="min-w-0">
                     <div className="truncate font-medium">{item.name.en}</div>
                     <div className="text-muted-foreground truncate text-xs">
-                      {item.ingredients.en}
+                      {(item as any)?.ingredients?.en ??
+                        (item as any)?.ingredients?.hi ??
+                        (item as any)?.ingredients?.mr ??
+                        (typeof (item as any)?.ingredients === 'string'
+                          ? (item as any)?.ingredients
+                          : '')}
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>{item.category}</TableCell>
+                <TableCell>{(item as any)?.category ?? ''}</TableCell>
                 <TableCell className="tabular-nums">₹{item.price}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className="border-border/70">
-                    {item.spiceLevel}
+                    {(item as any)?.spiceLevel ?? (item as any)?.spice_level ?? ''}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">

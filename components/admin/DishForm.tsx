@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { addDish } from "@/lib/database"
+import { useState } from "react"
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,29 +17,57 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import type { Category } from '@/lib/menu-data'
-
 type DishFormProps = {
-  categories: Category[]
+  categories: Array<{ id: string; name: string }>
 }
 
 export function DishForm({ categories }: DishFormProps) {
   const router = useRouter()
+  const [categoryValue, setCategoryValue] = useState<string>("")
+  const [spiceValue, setSpiceValue] = useState<string>("")
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
   
     const formData = new FormData(event.currentTarget)
-  
-    const dish = {
-      name_en: formData.get("nameEn"),
-      name_hi: formData.get("nameHi"),
-      name_mr: formData.get("nameMr"),
+
+    const num = (key: string) => {
+      const raw = formData.get(key)
+      if (raw === null) return null
+      const n = Number(raw)
+      if (!Number.isFinite(n)) return null
+      // Round to avoid Postgres integer syntax errors like "3.8"
+      return Math.round(n)
     }
-  
-    await addDish(dish)
-  
+
+    const dish: any = {
+      name_en: formData.get("nameEn") || null,
+      name_hi: formData.get("nameHi") || null,
+      name_mr: formData.get("nameMr") || null,
+      price: num("price"),
+      category_id: formData.get("categoryId") || null,
+      spice_level: formData.get("spiceLevel") || null,
+      serves: num("serves"),
+      image_url: formData.get("imageUrl") || null,
+      chef_note: formData.get("chefsNote") || null,
+      ingredients: formData.get("ingredients") || null,
+      calories: num("calories"),
+      protein: num("protein"),
+      fat: num("fat"),
+      carbs: num("carbs"),
+      fibre: num("fibre"),
+    }
+
+    // #region agent log
+    fetch('/api/agent-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'711132',runId:'run2',hypothesisId:'IMG3',location:'components/admin/DishForm.tsx:handleSubmit',message:'DishForm submit snapshot',data:{categoryIdFromForm:String(formData.get('categoryId')??''),spiceFromForm:String(formData.get('spiceLevel')??''),imageUrlPreview:String(formData.get('imageUrl')??'').slice(0,160),categoryState:categoryValue,spiceState:spiceValue,price:num('price'),serves:num('serves'),hasNameEn:!!formData.get('nameEn')},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+
+    const result = await addDish(dish)
+    if (!result) {
+      alert("Failed to add dish. Please check your Supabase table columns / RLS.")
+      return
+    }
+
     alert("Dish added successfully!")
-  
     router.push("/admin/menu")
   }
 
@@ -73,22 +102,23 @@ export function DishForm({ categories }: DishFormProps) {
             </div>
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select name="category">
+              <Select value={categoryValue} onValueChange={setCategoryValue}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <input type="hidden" name="categoryId" value={categoryValue} />
             </div>
             <div className="space-y-2">
               <Label>Spice Level</Label>
-              <Select name="spiceLevel">
+              <Select value={spiceValue} onValueChange={setSpiceValue}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select spice level" />
                 </SelectTrigger>
@@ -98,6 +128,7 @@ export function DishForm({ categories }: DishFormProps) {
                   <SelectItem value="spicy">Spicy</SelectItem>
                 </SelectContent>
               </Select>
+              <input type="hidden" name="spiceLevel" value={spiceValue} />
             </div>
           </div>
 
@@ -114,10 +145,14 @@ export function DishForm({ categories }: DishFormProps) {
               />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="image">Upload Dish Image</Label>
-              <Input id="image" name="image" type="file" accept="image/*" />
+              <Label htmlFor="image-url">Image URL</Label>
+              <Input
+                id="image-url"
+                name="imageUrl"
+                placeholder="https://... or /images/..."
+              />
               <p className="text-muted-foreground text-xs">
-                This is a UI-only control; connect storage later.
+                Paste a public image URL (Supabase Storage public URL also works).
               </p>
             </div>
           </div>

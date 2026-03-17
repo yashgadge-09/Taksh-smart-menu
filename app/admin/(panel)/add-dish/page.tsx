@@ -1,7 +1,8 @@
 import { DishForm } from '@/components/admin/DishForm'
-import { categories } from '@/lib/menu-data'
+import { getCategories } from "@/lib/database"
 
-export default function AddDishPage() {
+export default async function AddDishPage() {
+  const categories = await getCategories()
   return (
     <div className="space-y-4">
       <div>

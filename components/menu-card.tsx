@@ -38,10 +38,18 @@ export function MenuCard({ item, language, onSelect }: MenuCardProps) {
   const imageSrc = item.image || "/placeholder.png"
   const isRemote = typeof imageSrc === "string" && /^https?:\/\//i.test(imageSrc)
   const startsWithSlash = typeof imageSrc === "string" && imageSrc.startsWith("/")
+  const category = (item as any)?.category ?? null
+  const serves = (item as any)?.serves ?? null
+  const description =
+    (item as any)?.description ??
+    ((item as any)?.taste && typeof (item as any)?.taste === "object"
+      ? (item as any)?.taste?.[language]
+      : (item as any)?.taste) ??
+    null
 
-  // #region agent log
-  fetch('http://127.0.0.1:7368/ingest/d34194fc-da68-4fcf-9cfa-cb082c8782b2',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'711132'},body:JSON.stringify({sessionId:'711132',runId:'run1',hypothesisId:'E',location:'components/menu-card.tsx:render',message:'MenuCard image src',data:{id:(item as any)?.id??null,srcType:typeof imageSrc,srcPreview:typeof imageSrc==='string'?imageSrc.slice(0,160):null,isRemote,startsWithSlash,isPlaceholder:imageSrc==='/placeholder.png'},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
+  const showSpiceLevel =
+    typeof category === "string" &&
+    !["Desserts", "Cold Drinks", "Beverages", "Drinks"].includes(category)
 
   return (
     <article
@@ -62,7 +70,7 @@ export function MenuCard({ item, language, onSelect }: MenuCardProps) {
           onError={(e) => {
             // #region agent log
             const t = e.currentTarget as HTMLImageElement
-            fetch('http://127.0.0.1:7368/ingest/d34194fc-da68-4fcf-9cfa-cb082c8782b2',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'711132'},body:JSON.stringify({sessionId:'711132',runId:'run1',hypothesisId:'F',location:'components/menu-card.tsx:Image:onError',message:'MenuCard image onError',data:{id:(item as any)?.id??null,srcProp:typeof imageSrc==='string'?imageSrc.slice(0,200):null,currentSrc:t?.currentSrc?.slice(0,200)||null,naturalWidth:t?.naturalWidth??null,naturalHeight:t?.naturalHeight??null},timestamp:Date.now()})}).catch(()=>{});
+            fetch('/api/agent-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'711132',runId:'run2',hypothesisId:'IMG2',location:'components/menu-card.tsx:Image:onError',message:'MenuCard image onError',data:{id:(item as any)?.id??null,srcProp:String((item as any)?.image??''),resolvedSrc:String(imageSrc),currentSrc:t?.currentSrc?.slice(0,200)||null,naturalWidth:t?.naturalWidth??null,naturalHeight:t?.naturalHeight??null,isRemote,startsWithSlash},timestamp:Date.now()})}).catch(()=>{});
             // #endregion
           }}
         />
@@ -75,18 +83,27 @@ export function MenuCard({ item, language, onSelect }: MenuCardProps) {
             {item.name?.[language]}
           </h3>
 
-          {item.ingredients?.[language] && (
+          {description && (
+            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+              {description}
+            </p>
+          )}
+
+          {((item as any)?.ingredients?.[language] || (item as any)?.ingredients) && (
             <p className="text-xs text-muted-foreground mt-1">
               <span className="font-medium">
                 {uiStrings.ingredients[language]}:
               </span>{" "}
-              {item.ingredients?.[language]}
+              {(item as any)?.ingredients?.[language] ?? (item as any)?.ingredients}
             </p>
           )}
 
-          {item.taste?.[language] && (
-            <p className="text-xs text-muted-foreground">
-              {item.taste?.[language]}
+          {typeof serves === "number" && serves > 0 && (
+            <p className="text-xs text-muted-foreground mt-1">
+              <span className="font-medium">
+                {uiStrings.serves?.[language] ?? "Serves"}:
+              </span>{" "}
+              {serves}
             </p>
           )}
         </div>
@@ -97,7 +114,7 @@ export function MenuCard({ item, language, onSelect }: MenuCardProps) {
             ₹{item.price}
           </span>
 
-          <SpiceIndicator level={item.spiceLevel} />
+          {showSpiceLevel && <SpiceIndicator level={(item as any)?.spiceLevel ?? (item as any)?.spice_level} />}
 
         </div>
 
