@@ -46,7 +46,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased">
+      <body
+        className="font-sans antialiased"
+        style={{ backgroundColor: '#050300', minHeight: '100vh' }}
+      >
         {children}
         <Analytics />
       </body>

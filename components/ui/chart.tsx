@@ -229,7 +229,12 @@ function ChartTooltipContent({
                     <div className="grid gap-1.5">
                       {nestLabel ? tooltipLabel : null}
                       <span className="text-muted-foreground">
-                        {itemConfig?.label || item.name}
+                        {(() => {
+                          const v = itemConfig?.label ?? item.name
+                          if (typeof v === "string" || typeof v === "number") return v
+                          if (v && typeof v === "object") return (v as any)?.en ?? String((v as any)?.label ?? "")
+                          return ""
+                        })()}
                       </span>
                     </div>
                     {item.value && (

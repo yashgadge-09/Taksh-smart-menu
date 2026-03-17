@@ -46,7 +46,7 @@ export function MenuTable({ items, onEdit, onDelete }: MenuTableProps) {
                   <div className="bg-muted/40 border-border/60 relative size-12 overflow-hidden rounded-xl border">
                     <Image
                       src={item.image || "/placeholder.png"}
-                      alt={item.name.en}
+                      alt={typeof (item as any)?.name === "object" ? (item as any)?.name?.en ?? "Dish" : String((item as any)?.name ?? "Dish")}
                       fill
                       sizes="48px"
                       className="object-cover"
@@ -61,7 +61,11 @@ export function MenuTable({ items, onEdit, onDelete }: MenuTableProps) {
                 </TableCell>
                 <TableCell className="max-w-[14rem]">
                   <div className="min-w-0">
-                    <div className="truncate font-medium">{item.name.en}</div>
+                    <div className="truncate font-medium">
+                      {typeof (item as any)?.name === "object"
+                        ? (item as any)?.name?.en ?? ""
+                        : String((item as any)?.name ?? "")}
+                    </div>
                     <div className="text-muted-foreground truncate text-xs">
                       {(item as any)?.ingredients?.en ??
                         (item as any)?.ingredients?.hi ??

@@ -39,8 +39,8 @@ export function CategoryFilter({ selectedCategory, onCategoryChange, language }:
           aria-selected={selectedCategory === null}
           className={`flex-shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-all duration-200 ${
             selectedCategory === null
-              ? "bg-primary text-primary-foreground shadow-md"
-              : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+              ? "bg-primary text-primary-foreground"
+              : "bg-card text-muted-foreground border border-border hover:text-foreground"
           }`}
         >
           {uiStrings.all[language]}
@@ -54,8 +54,8 @@ export function CategoryFilter({ selectedCategory, onCategoryChange, language }:
             aria-selected={selectedCategory === category}
             className={`flex-shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-all duration-200 ${
               selectedCategory === category
-                ? "bg-primary text-primary-foreground shadow-md"
-                : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                ? "bg-primary text-primary-foreground"
+                : "bg-card text-muted-foreground border border-border hover:text-foreground"
             }`}
           >
             {categoryLabels[category][language]}

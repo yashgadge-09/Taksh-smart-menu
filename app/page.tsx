@@ -1,9 +1,9 @@
 "use client"
 
 
-import { getDishes } from "@/lib/database"
 import { useState, useMemo, useEffect } from "react"
 import type { Language, Category } from "@/lib/menu-data"
+import { menuItems as mockMenuItems } from "@/lib/menu-data"
 
 import { Header } from "@/components/header"
 import { SearchBar } from "@/components/search-bar"
@@ -21,18 +21,9 @@ export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
   const [selectedDish, setSelectedDish] = useState<any | null>(null)
 
-  // Load dishes from Supabase
+  // Customer menu uses local mock data (lib/menu-data.ts)
   useEffect(() => {
-    async function loadDishes() {
-      try {
-        const dishes = await getDishes()
-        setMenuItems(dishes || [])
-      } catch (e: any) {
-        setMenuItems([])
-      }
-    }
-
-    loadDishes()
+    setMenuItems(mockMenuItems)
   }, [])
 
   // Filter dishes
@@ -49,11 +40,27 @@ export default function MenuPage() {
         item.name_en?.toLowerCase().includes(query) ||
         item.name_hi?.includes(query) ||
         item.name_mr?.includes(query) ||
+        item.name?.en?.toLowerCase().includes(query) ||
+        item.name?.hi?.includes(query) ||
+        item.name?.mr?.includes(query) ||
         item.ingredients?.toLowerCase().includes(query)
 
       return matchesCategory && matchesSearch
     })
   }, [menuItems, searchQuery, selectedCategory])
+
+  const mostLoved = useMemo(
+    () => filteredItems.filter((i) => (i as any)?.isGuestFavorite),
+    [filteredItems],
+  )
+  const chefRecs = useMemo(
+    () => filteredItems.filter((i) => (i as any)?.isChefSpecial),
+    [filteredItems],
+  )
+  const trending = useMemo(
+    () => filteredItems.filter((i) => (i as any)?.isTrending),
+    [filteredItems],
+  )
 
   // Show dish details
   if (selectedDish) {
@@ -61,13 +68,14 @@ export default function MenuPage() {
       <DishDetail
         item={selectedDish}
         language={language}
+        onSelectRelated={setSelectedDish}
         onClose={() => setSelectedDish(null)}
       />
     )
   }
 
   return (
-    <div className="min-h-dvh bg-background mx-auto max-w-md">
+    <div className="min-h-dvh w-full bg-background max-w-[430px] mx-auto">
       <Header language={language} onLanguageChange={setLanguage} />
 
       <SearchBar
@@ -83,7 +91,58 @@ export default function MenuPage() {
       />
 
       <main className="px-4 pb-2">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-5">
+          {mostLoved.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="font-serif text-base font-semibold">Most Loved</h2>
+              <div className="flex flex-col gap-3">
+                {mostLoved.map((item) => (
+                  <MenuCard
+                    key={`loved-${item.id}`}
+                    item={item}
+                    language={language}
+                    onSelect={setSelectedDish}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {chefRecs.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="font-serif text-base font-semibold">Chef Recommendations</h2>
+              <div className="flex flex-col gap-3">
+                {chefRecs.map((item) => (
+                  <MenuCard
+                    key={`chef-${item.id}`}
+                    item={item}
+                    language={language}
+                    onSelect={setSelectedDish}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {trending.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="font-serif text-base font-semibold">Trending Today</h2>
+              <div className="flex flex-col gap-3">
+                {trending.map((item) => (
+                  <MenuCard
+                    key={`trend-${item.id}`}
+                    item={item}
+                    language={language}
+                    onSelect={setSelectedDish}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-3">
+            <h2 className="font-serif text-base font-semibold">All Dishes</h2>
+            <div className="flex flex-col gap-3">
           {filteredItems.length > 0 ? (
             filteredItems.map((item) => (
               <MenuCard
@@ -99,6 +158,8 @@ export default function MenuPage() {
               <p className="text-sm">No dishes found</p>
             </div>
           )}
+            </div>
+          </section>
         </div>
       </main>
 
