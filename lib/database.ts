@@ -32,6 +32,15 @@ export async function getCategories() {
   return ids.map((id) => ({ id, name: id }))
 }
 
+export async function getDishById(id: string) {
+  const { data, error } = await supabase.from("dishes").select("*").eq("id", id).maybeSingle()
+  if (error) {
+    console.error(error)
+    return null
+  }
+  return data
+}
+
 export async function getDishes() {
   const { data, error } = await supabase
     .from("dishes")
@@ -132,3 +141,25 @@ export async function addDish(dish: any) {
     console.error("Error adding dish:", first.error)
     return null
   }
+
+export async function updateDish(id: string, patch: any) {
+  const { data, error } = await supabase
+    .from("dishes")
+    .update(patch)
+    .eq("id", id)
+    .select("*")
+  if (error) {
+    console.error("Error updating dish:", error)
+    return null
+  }
+  return data
+}
+
+export async function deleteDish(id: string) {
+  const { error } = await supabase.from("dishes").delete().eq("id", id)
+  if (error) {
+    console.error("Error deleting dish:", error)
+    return false
+  }
+  return true
+}
